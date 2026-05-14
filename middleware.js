@@ -16,7 +16,7 @@ const FACILITATOR_URL = process.env.X402_FACILITATOR_URL || "https://facilitator
 
 const USDC_BASE = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
 const USDC_SOL = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
-const PRICE_ATOMIC = "10000";
+const PRICE_ATOMIC = "5000";
 const MAX_TIMEOUT_SECONDS = 300;
 
 const ENDPOINTS = {

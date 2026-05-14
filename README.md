@@ -1,6 +1,6 @@
 # JSON Tools API
 
-x402-monetized JSON utilities. $0.01 USDC per call on Base or Solana.
+x402-monetized JSON utilities. $0.005 USDC per call on Base or Solana.
 
 ## Endpoints
 
@@ -15,7 +15,7 @@ All endpoints accept `POST` with `Content-Type: application/json`. Each call req
 
 ## Pricing
 
-`$0.01` USDC per call (10000 atomic units, 6 decimals). Settled on-chain via x402 facilitator.
+`$0.005` USDC per call (5000 atomic units, 6 decimals). Settled on-chain via x402 facilitator.
 
 ## Env vars
 

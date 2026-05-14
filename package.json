@@ -1,0 +1,19 @@
+{
+  "name": "json-tools-api",
+  "version": "1.0.0",
+  "description": "x402-monetized JSON validate, format, minify, compare API",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "next": "^15.5.18",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6",
+    "x402": "^1.2.0",
+    "x402-next": "^1.2.0"
+  }
+}

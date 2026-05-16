@@ -1,0 +1,422 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "JSON Tools API",
+    "version": "1.0.0",
+    "description": "x402-monetized JSON utilities for AI agents: validate, format, minify, and compare JSON.\n\nThere is no account and no API key. Payment is the access mechanism. An unauthenticated request returns HTTP 402 with a payment challenge in the `accepts` array. The client signs an x402 payment for one of the listed options and retries the same request with an `X-PAYMENT` header. Each call costs $0.005 USDC (5000 atomic units, 6 decimals) and is settled on-chain via the x402 protocol on Base or Solana. Endpoints are pure-compute and stateless; no input is retained.",
+    "contact": {
+      "name": "OnChainAIIntel",
+      "url": "https://github.com/OnChainAIIntel/json-tools-api"
+    },
+    "license": {
+      "name": "MIT"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://json-tools-api.vercel.app",
+      "description": "Production"
+    }
+  ],
+  "externalDocs": {
+    "description": "Source repository",
+    "url": "https://github.com/OnChainAIIntel/json-tools-api"
+  },
+  "tags": [
+    {
+      "name": "JSON Tools",
+      "description": "Pure-compute JSON utility endpoints. All are POST, all cost $0.005 USDC per call."
+    }
+  ],
+  "paths": {
+    "/api/validate": {
+      "post": {
+        "operationId": "validateJson",
+        "tags": ["JSON Tools"],
+        "summary": "Validate JSON syntax",
+        "description": "Parses a JSON string and reports whether it is syntactically valid. On failure, returns the parser error message and, when determinable, the line and column of the fault.",
+        "parameters": [
+          { "$ref": "#/components/parameters/XPaymentHeader" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ValidateRequest" },
+              "example": { "json": "{\"name\":\"ada\",\"active\":true}" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Validation result.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ValidateResult" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "402": { "$ref": "#/components/responses/PaymentRequired" }
+        }
+      }
+    },
+    "/api/format": {
+      "post": {
+        "operationId": "formatJson",
+        "tags": ["JSON Tools"],
+        "summary": "Pretty-print JSON",
+        "description": "Parses a JSON string and re-serializes it with configurable indentation. Invalid input JSON returns HTTP 400.",
+        "parameters": [
+          { "$ref": "#/components/parameters/XPaymentHeader" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/FormatRequest" },
+              "example": { "json": "{\"name\":\"ada\",\"active\":true}", "indent": 2 }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pretty-printed JSON.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FormatResult" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "402": { "$ref": "#/components/responses/PaymentRequired" }
+        }
+      }
+    },
+    "/api/minify": {
+      "post": {
+        "operationId": "minifyJson",
+        "tags": ["JSON Tools"],
+        "summary": "Minify JSON",
+        "description": "Parses a JSON string and re-serializes it with all insignificant whitespace removed, reporting the percentage of bytes saved. Invalid input JSON returns HTTP 400.",
+        "parameters": [
+          { "$ref": "#/components/parameters/XPaymentHeader" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/MinifyRequest" },
+              "example": { "json": "{\n  \"name\": \"ada\",\n  \"active\": true\n}" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Minified JSON and space savings.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MinifyResult" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "402": { "$ref": "#/components/responses/PaymentRequired" }
+        }
+      }
+    },
+    "/api/compare": {
+      "post": {
+        "operationId": "compareJson",
+        "tags": ["JSON Tools"],
+        "summary": "Deep-compare two JSON documents",
+        "description": "Parses two JSON strings and deep-compares them, returning an equality flag and a list of typed differences with dot/bracket paths. The diff list is capped at 1000 entries. Either input being invalid JSON returns HTTP 400.",
+        "parameters": [
+          { "$ref": "#/components/parameters/XPaymentHeader" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CompareRequest" },
+              "example": {
+                "json1": "{\"name\":\"ada\",\"tags\":[\"a\",\"b\"]}",
+                "json2": "{\"name\":\"ada\",\"tags\":[\"a\",\"c\"]}"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Comparison result.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CompareResult" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "402": { "$ref": "#/components/responses/PaymentRequired" }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "XPaymentHeader": {
+        "name": "X-PAYMENT",
+        "in": "header",
+        "required": false,
+        "schema": { "type": "string" },
+        "description": "Base64-encoded x402 payment payload. Omit it to receive the 402 challenge; include a valid signed payment matching one of the challenge's `accepts` options to receive the result."
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "The request body could not be parsed, a required field was missing or of the wrong type, or the supplied JSON string was itself invalid.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          }
+        }
+      },
+      "PaymentRequired": {
+        "description": "Payment is required. The `accepts` array lists the available payment options; sign one and retry the request with the `X-PAYMENT` header.",
+        "headers": {
+          "payment-required": {
+            "schema": { "type": "string" },
+            "description": "Base64-encoded copy of the JSON response body."
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/PaymentRequired" }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "ValidateRequest": {
+        "type": "object",
+        "required": ["json"],
+        "properties": {
+          "json": {
+            "type": "string",
+            "description": "JSON string to validate."
+          }
+        }
+      },
+      "ValidateResult": {
+        "type": "object",
+        "required": ["valid"],
+        "properties": {
+          "valid": {
+            "type": "boolean",
+            "description": "True if the input is syntactically valid JSON."
+          },
+          "error": {
+            "type": "string",
+            "description": "Parser error message. Present only when `valid` is false."
+          },
+          "line": {
+            "type": ["integer", "null"],
+            "description": "1-based line of the syntax error, or null if not determinable. Present only when `valid` is false."
+          },
+          "column": {
+            "type": ["integer", "null"],
+            "description": "1-based column or character position of the syntax error, or null if not determinable. Present only when `valid` is false."
+          }
+        }
+      },
+      "FormatRequest": {
+        "type": "object",
+        "required": ["json"],
+        "properties": {
+          "json": {
+            "type": "string",
+            "description": "JSON string to pretty-print."
+          },
+          "indent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10,
+            "default": 2,
+            "description": "Number of spaces per indentation level. Values outside 0-10 are clamped. Defaults to 2."
+          }
+        }
+      },
+      "FormatResult": {
+        "type": "object",
+        "required": ["formatted"],
+        "properties": {
+          "formatted": {
+            "type": "string",
+            "description": "The pretty-printed JSON string."
+          }
+        }
+      },
+      "MinifyRequest": {
+        "type": "object",
+        "required": ["json"],
+        "properties": {
+          "json": {
+            "type": "string",
+            "description": "JSON string to minify."
+          }
+        }
+      },
+      "MinifyResult": {
+        "type": "object",
+        "required": ["minified", "savings_pct"],
+        "properties": {
+          "minified": {
+            "type": "string",
+            "description": "The JSON string with all insignificant whitespace removed."
+          },
+          "savings_pct": {
+            "type": "number",
+            "description": "Percentage of bytes removed relative to the input length, rounded to two decimals. 0 when the input was empty."
+          }
+        }
+      },
+      "CompareRequest": {
+        "type": "object",
+        "required": ["json1", "json2"],
+        "properties": {
+          "json1": {
+            "type": "string",
+            "description": "First JSON string."
+          },
+          "json2": {
+            "type": "string",
+            "description": "Second JSON string."
+          }
+        }
+      },
+      "CompareResult": {
+        "type": "object",
+        "required": ["equal", "diffs"],
+        "properties": {
+          "equal": {
+            "type": "boolean",
+            "description": "True when the two inputs are deeply equal."
+          },
+          "diffs": {
+            "type": "array",
+            "description": "List of differences between json1 and json2. Capped at 1000 entries.",
+            "items": { "$ref": "#/components/schemas/Diff" }
+          }
+        }
+      },
+      "Diff": {
+        "type": "object",
+        "required": ["path", "type"],
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Dot/bracket path to the differing value, e.g. `user.tags[2]`. The document root is `$`."
+          },
+          "type": {
+            "type": "string",
+            "enum": ["changed", "added", "removed"],
+            "description": "Kind of difference: `changed` (value differs), `added` (present only in json2), `removed` (present only in json1)."
+          },
+          "value1": {
+            "description": "Value at this path in json1. Omitted when `type` is `added`. May be any JSON type."
+          },
+          "value2": {
+            "description": "Value at this path in json2. Omitted when `type` is `removed`. May be any JSON type."
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Human-readable description of what was wrong with the request."
+          }
+        }
+      },
+      "PaymentRequirement": {
+        "type": "object",
+        "description": "A single payment option the client may fulfil to access the resource.",
+        "required": ["scheme", "network", "maxAmountRequired", "resource", "payTo", "asset"],
+        "properties": {
+          "scheme": {
+            "type": "string",
+            "description": "x402 payment scheme.",
+            "example": "exact"
+          },
+          "network": {
+            "type": "string",
+            "description": "Payment network identifier.",
+            "example": "base"
+          },
+          "maxAmountRequired": {
+            "type": "string",
+            "description": "Price in atomic units of the asset. USDC has 6 decimals, so 5000 = $0.005.",
+            "example": "5000"
+          },
+          "resource": {
+            "type": "string",
+            "format": "uri",
+            "description": "Absolute URL of the resource being paid for."
+          },
+          "description": {
+            "type": "string",
+            "description": "Human-readable description of the endpoint."
+          },
+          "mimeType": {
+            "type": "string",
+            "example": "application/json"
+          },
+          "payTo": {
+            "type": "string",
+            "description": "Recipient wallet address: a 0x address on Base, a base58 address on Solana."
+          },
+          "maxTimeoutSeconds": {
+            "type": "integer",
+            "description": "Maximum time the server will wait for payment settlement."
+          },
+          "asset": {
+            "type": "string",
+            "description": "USDC token contract address on Base, or USDC mint address on Solana."
+          },
+          "extra": {
+            "type": "object",
+            "description": "Scheme-specific metadata (e.g. EIP-712 token name and version on Base).",
+            "additionalProperties": true
+          },
+          "outputSchema": {
+            "type": "object",
+            "description": "Discovery metadata describing the endpoint's request and response shape.",
+            "additionalProperties": true
+          }
+        }
+      },
+      "PaymentRequired": {
+        "type": "object",
+        "description": "The HTTP 402 payment challenge body.",
+        "required": ["x402Version", "accepts"],
+        "properties": {
+          "x402Version": {
+            "type": "integer",
+            "description": "x402 protocol version.",
+            "example": 1
+          },
+          "error": {
+            "type": "string",
+            "description": "Reason the request was not served, e.g. a missing or invalid payment."
+          },
+          "accepts": {
+            "type": "array",
+            "description": "Available payment options. One entry per supported rail (Base, Solana).",
+            "items": { "$ref": "#/components/schemas/PaymentRequirement" }
+          }
+        }
+      }
+    }
+  }
+}

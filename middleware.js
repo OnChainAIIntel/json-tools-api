@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { useFacilitator } from "x402/verify";
 import { decodePayment } from "x402/schemes";
+import { extractClientIp, partnerForIp } from "./lib/partner-ip-resolver.js";
 
 export const config = {
   runtime: "nodejs",
@@ -123,6 +124,32 @@ export async function middleware(req) {
 
   if (req.method === "OPTIONS") {
     return new NextResponse(null, { status: 204, headers: corsHeaders });
+  }
+
+  // Marketplace-partner bypass — see lib/partner-ip-resolver.js.
+  //
+  // A request forwarded by a trusted partner proxy (Orbis) arrives with no
+  // x402 payment header: the partner collected payment at its own layer and
+  // batch-settles to us off-band. Without this branch the request would hit
+  // the origin x402 paywall below, get a 402, and the caller — who already
+  // paid the partner — would be charged with nothing delivered.
+  //
+  // Trust is by source IP because Orbis attaches no auth header. A match
+  // skips the origin paywall entirely. Direct (standalone) callers do not
+  // match a partner IP and fall through to the standard x402 challenge,
+  // paying the origin directly. This is the verified PQS dual-mode pattern.
+  const partnerId = partnerForIp(extractClientIp(req));
+  if (partnerId) {
+    console.log(JSON.stringify({
+      event: "partner_bypass",
+      result: "success",
+      partner: partnerId,
+      pathname,
+    }));
+    const bypassed = NextResponse.next();
+    bypassed.headers.set("x-x402-partner", partnerId);
+    for (const [k, v] of Object.entries(corsHeaders)) bypassed.headers.set(k, v);
+    return bypassed;
   }
 
   const accepts = buildAccepts(req, pathname);
